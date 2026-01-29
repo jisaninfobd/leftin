@@ -1,0 +1,699 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+   <title>CoinNest - Earn & Wallet</title>
+   
+   <script src="https://cdn.tailwindcss.com"></script>
+   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+   
+   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+   <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+
+   <script src='//libtl.com/sdk.js' data-zone='10519492' data-sdk='show_10519492'></script>
+
+   <script src="https://pl28568625.effectivegatecpm.com/38/22/be/3822befcd0876a458452007ed2b14245.js"></script>
+
+   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+   <style>
+       /* Premium Custom Styles */
+       :root {
+           --primary: #4f46e5;
+           --secondary: #ec4899;
+           --glass: rgba(255, 255, 255, 0.1);
+           --glass-border: rgba(255, 255, 255, 0.2);
+       }
+
+       body {
+           background-color: #0f172a;
+           color: white;
+           font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+           overflow-x: hidden;
+           -webkit-tap-highlight-color: transparent;
+       }
+
+       /* Glassmorphism */
+       .glass-card {
+           background: var(--glass);
+           backdrop-filter: blur(12px);
+           -webkit-backdrop-filter: blur(12px);
+           border: 1px solid var(--glass-border);
+           border-radius: 16px;
+       }
+
+       /* Credit Card Style */
+       .credit-card {
+           background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+           border-radius: 20px;
+           position: relative;
+           overflow: hidden;
+           box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+           border: 1px solid rgba(255,255,255,0.3);
+       }
+       
+       .credit-card::before {
+           content: '';
+           position: absolute;
+           top: -50%;
+           left: -50%;
+           width: 200%;
+           height: 200%;
+           background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+           transform: rotate(30deg);
+       }
+
+       .nav-item.active {
+           color: #a855f7;
+           position: relative;
+       }
+       
+       .nav-item.active::after {
+           content: '';
+           position: absolute;
+           bottom: -5px;
+           left: 50%;
+           transform: translateX(-50%);
+           width: 5px;
+           height: 5px;
+           background: #a855f7;
+           border-radius: 50%;
+       }
+
+       /* Spinners & Animations */
+       .loader {
+           border: 3px solid #f3f3f3;
+           border-top: 3px solid #6366f1;
+           border-radius: 50%;
+           width: 20px;
+           height: 20px;
+           animation: spin 1s linear infinite;
+       }
+
+       @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+       .hidden { display: none !important; }
+       
+       .modal-overlay {
+           background: rgba(0,0,0,0.8);
+           backdrop-filter: blur(5px);
+       }
+
+       .task-icon {
+           background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+           border-radius: 12px;
+           width: 45px;
+           height: 45px;
+           display: flex;
+           align-items: center;
+           justify-content: center;
+           font-size: 1.2rem;
+       }
+   </style>
+</head>
+<body class="h-screen flex flex-col">
+
+   <div id="auth-section" class="flex-1 flex items-center justify-center p-6">
+       <div class="glass-card p-8 w-full max-w-md text-center">
+           <h1 class="text-3xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500">CoinNest</h1>
+           <p class="text-gray-400 mb-8">Login to start earning</p>
+           
+           <button onclick="handleGoogleLogin()" class="w-full bg-white text-gray-900 font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-3 mb-4 hover:bg-gray-100 transition">
+               <i class="fab fa-google text-red-500"></i> Continue with Google
+           </button>
+           
+           <p class="text-xs text-gray-500 mt-4">By continuing, you agree to our Terms of Service.</p>
+       </div>
+   </div>
+
+   <div id="app-section" class="hidden flex-1 flex flex-col h-full overflow-hidden">
+       
+       <header class="flex justify-between items-center p-4 glass-card m-2 mb-0 rounded-xl">
+           <div class="flex items-center gap-2">
+               <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-yellow-400 to-orange-500 flex items-center justify-center font-bold text-white">C</div>
+               <span class="font-bold text-lg tracking-wide">CoinNest</span>
+           </div>
+           <div class="flex items-center gap-3">
+               <button id="notif-btn" class="hidden text-gray-300 hover:text-white relative">
+                   <i class="fas fa-bell"></i>
+                   <span class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+               </button>
+               <img id="header-profile-pic" src="https://via.placeholder.com/40" class="w-9 h-9 rounded-full border-2 border-purple-500 object-cover" onclick="navigateTo('profile')">
+           </div>
+       </header>
+
+       <main id="main-content" class="flex-1 overflow-y-auto p-4 pb-24 scroll-smooth">
+           
+           <div id="page-home" class="page-content">
+               <div class="credit-card p-6 mb-6 text-white">
+                   <div class="flex justify-between items-start mb-8">
+                       <i class="fas fa-chip text-3xl opacity-80"></i>
+                       <span class="font-mono opacity-80">DEBIT</span>
+                   </div>
+                   <div class="mb-4">
+                       <p class="text-sm opacity-70">Total Balance</p>
+                       <h2 class="text-3xl font-bold tracking-wider flex items-center gap-2">
+                           <i class="fas fa-coins text-yellow-300"></i> <span id="balance-display">0</span>
+                       </h2>
+                       <p class="text-sm opacity-90 mt-1">≈ $<span id="usd-display">0.00</span> USD</p>
+                   </div>
+                   <div class="flex justify-between items-end">
+                       <div>
+                           <p class="text-xs opacity-60">CARD HOLDER</p>
+                           <p class="font-bold uppercase tracking-wide" id="card-holder-name">User</p>
+                       </div>
+                       <button onclick="navigateTo('wallet')" class="bg-white text-purple-700 px-4 py-1.5 rounded-full text-xs font-bold shadow-lg hover:scale-105 transition">
+                           WITHDRAW
+                       </button>
+                   </div>
+               </div>
+
+               <h3 class="font-bold text-lg mb-3">🎁 Lucky Box</h3>
+               <div class="grid grid-cols-4 gap-2 mb-6">
+                   <div onclick="openLuckyBox(1)" class="glass-card p-2 aspect-square flex items-center justify-center cursor-pointer hover:bg-white/10">
+                       <i class="fas fa-gift text-2xl text-pink-400"></i>
+                   </div>
+                   <div onclick="openLuckyBox(2)" class="glass-card p-2 aspect-square flex items-center justify-center cursor-pointer hover:bg-white/10">
+                       <i class="fas fa-gift text-2xl text-purple-400"></i>
+                   </div>
+                   <div onclick="openLuckyBox(3)" class="glass-card p-2 aspect-square flex items-center justify-center cursor-pointer hover:bg-white/10">
+                       <i class="fas fa-gift text-2xl text-blue-400"></i>
+                   </div>
+                   <div onclick="openLuckyBox(4)" class="glass-card p-2 aspect-square flex items-center justify-center cursor-pointer hover:bg-white/10">
+                       <i class="fas fa-gift text-2xl text-yellow-400"></i>
+                   </div>
+               </div>
+
+               <h3 class="font-bold text-lg mb-3">⚡ Tasks</h3>
+               <div class="space-y-3" id="task-list">
+                   </div>
+           </div>
+
+           <div id="page-wallet" class="page-content hidden">
+               <h2 class="text-2xl font-bold mb-4">Wallet</h2>
+               <div class="glass-card p-4 mb-6 flex items-center justify-between">
+                   <div>
+                       <p class="text-gray-400 text-sm">Available to Withdraw</p>
+                       <p class="text-xl font-bold text-green-400">$<span id="wallet-usd">0.00</span></p>
+                   </div>
+                   <div class="text-right">
+                       <p class="text-gray-400 text-xs">Min: 5000 Coins</p>
+                       <p class="text-xs text-yellow-400">Rate: 100 = $1</p>
+                   </div>
+               </div>
+
+               <h3 class="font-bold mb-3">Select Method</h3>
+               <div class="grid grid-cols-3 gap-3 mb-6">
+                   <button onclick="selectMethod('bkash')" class="payment-method glass-card p-3 flex flex-col items-center gap-2 hover:border-pink-500 transition">
+                       <i class="fas fa-mobile-alt text-pink-500 text-xl"></i>
+                       <span class="text-xs">bKash</span>
+                   </button>
+                   <button onclick="selectMethod('rocket')" class="payment-method glass-card p-3 flex flex-col items-center gap-2 hover:border-purple-500 transition">
+                       <i class="fas fa-rocket text-purple-500 text-xl"></i>
+                       <span class="text-xs">Rocket</span>
+                   </button>
+                   <button onclick="selectMethod('nagad')" class="payment-method glass-card p-3 flex flex-col items-center gap-2 hover:border-orange-500 transition">
+                       <i class="fas fa-wallet text-orange-500 text-xl"></i>
+                       <span class="text-xs">Nagad</span>
+                   </button>
+               </div>
+
+               <div class="glass-card p-4">
+                   <label class="block text-sm text-gray-400 mb-2">Account Number</label>
+                   <input type="number" id="withdraw-number" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500 mb-4" placeholder="017xxxxxxxx">
+                   
+                   <label class="block text-sm text-gray-400 mb-2">Amount (Coins)</label>
+                   <input type="number" id="withdraw-amount" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-white focus:outline-none focus:border-purple-500 mb-4" placeholder="Min 5000">
+                   
+                   <button onclick="submitWithdraw()" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 font-bold py-3 rounded-xl shadow-lg">Request Withdrawal</button>
+               </div>
+           </div>
+
+           <div id="page-leaderboard" class="page-content hidden">
+               <h2 class="text-2xl font-bold mb-4 text-center">Top Earners</h2>
+               <div class="glass-card p-1">
+                   <div id="leaderboard-list" class="divide-y divide-gray-700">
+                       <div class="p-4 text-center text-gray-400">Loading...</div>
+                   </div>
+               </div>
+           </div>
+
+           <div id="page-invite" class="page-content hidden text-center">
+               <div class="glass-card p-6 mb-6">
+                   <i class="fas fa-users text-5xl text-blue-400 mb-4"></i>
+                   <h2 class="text-2xl font-bold mb-2">Invite Friends</h2>
+                   <p class="text-gray-400 text-sm mb-6">Earn 10% lifetime commission from your friends' earnings.</p>
+                   
+                   <div class="bg-slate-900 p-3 rounded-lg flex items-center justify-between mb-4 border border-slate-700">
+                       <span id="ref-link" class="text-xs text-gray-300 truncate mr-2">...</span>
+                       <button onclick="copyRefLink()" class="text-purple-400 font-bold text-sm"><i class="fas fa-copy"></i></button>
+                   </div>
+                   
+                   <button onclick="shareOnTelegram()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2">
+                       <i class="fab fa-telegram-plane"></i> Share on Telegram
+                   </button>
+               </div>
+
+               <div class="grid grid-cols-2 gap-4">
+                   <div class="glass-card p-4">
+                       <p class="text-gray-400 text-xs">Total Invited</p>
+                       <p class="text-xl font-bold text-white" id="total-refs">0</p>
+                   </div>
+                   <div class="glass-card p-4">
+                       <p class="text-gray-400 text-xs">Earnings</p>
+                       <p class="text-xl font-bold text-green-400" id="ref-earnings">0</p>
+                   </div>
+               </div>
+           </div>
+
+           <div id="page-profile" class="page-content hidden">
+               <div class="glass-card p-6 text-center mb-6">
+                   <div class="relative inline-block mb-4">
+                       <img id="profile-page-pic" src="https://via.placeholder.com/100" class="w-24 h-24 rounded-full border-4 border-purple-500 object-cover mx-auto">
+                       <button onclick="updateProfilePic()" class="absolute bottom-0 right-0 bg-gray-800 p-2 rounded-full border border-gray-600 text-xs">
+                           <i class="fas fa-camera"></i>
+                       </button>
+                   </div>
+                   <h2 class="text-xl font-bold" id="profile-name">User Name</h2>
+                   <p class="text-sm text-gray-400" id="profile-email">user@email.com</p>
+               </div>
+
+               <div class="space-y-3">
+                   <button onclick="editName()" class="w-full glass-card p-4 flex items-center justify-between hover:bg-white/5">
+                       <span class="flex items-center gap-3"><i class="fas fa-user-edit text-blue-400"></i> Edit Name</span>
+                       <i class="fas fa-chevron-right text-gray-500"></i>
+                   </button>
+                   <button onclick="window.location.href='https://t.me/coinnest_support'" class="w-full glass-card p-4 flex items-center justify-between hover:bg-white/5">
+                       <span class="flex items-center gap-3"><i class="fas fa-headset text-green-400"></i> Support</span>
+                       <i class="fas fa-chevron-right text-gray-500"></i>
+                   </button>
+                   <button onclick="handleLogout()" class="w-full glass-card p-4 flex items-center justify-between hover:bg-red-500/10 text-red-400">
+                       <span class="flex items-center gap-3"><i class="fas fa-sign-out-alt"></i> Logout</span>
+                   </button>
+               </div>
+           </div>
+
+       </main>
+
+       <nav class="glass-card m-2 mt-0 p-3 grid grid-cols-5 text-center text-xs text-gray-400">
+           <div onclick="navigateTo('home')" class="nav-item cursor-pointer flex flex-col items-center gap-1 active" id="nav-home">
+               <i class="fas fa-home text-lg"></i> Home
+           </div>
+           <div onclick="navigateTo('wallet')" class="nav-item cursor-pointer flex flex-col items-center gap-1" id="nav-wallet">
+               <i class="fas fa-wallet text-lg"></i> Wallet
+           </div>
+           <div onclick="navigateTo('leaderboard')" class="nav-item cursor-pointer flex flex-col items-center gap-1" id="nav-leaderboard">
+               <i class="fas fa-trophy text-lg"></i> Top
+           </div>
+           <div onclick="navigateTo('invite')" class="nav-item cursor-pointer flex flex-col items-center gap-1" id="nav-invite">
+               <i class="fas fa-user-plus text-lg"></i> Invite
+           </div>
+           <div onclick="navigateTo('profile')" class="nav-item cursor-pointer flex flex-col items-center gap-1" id="nav-profile">
+               <i class="fas fa-user text-lg"></i> Profile
+           </div>
+       </nav>
+   </div>
+
+   <div id="task-modal" class="fixed inset-0 modal-overlay z-50 hidden flex items-center justify-center p-6">
+       <div class="glass-card bg-slate-900 p-6 w-full max-w-sm text-center relative">
+           <i class="fas fa-stopwatch text-4xl text-yellow-400 mb-4 animate-pulse"></i>
+           <h3 class="text-xl font-bold mb-2">Checking Task...</h3>
+           <p class="text-sm text-gray-400 mb-4">Please stay on the site for <span id="timer-count" class="text-white font-bold">30</span> seconds.</p>
+           <div class="w-full bg-gray-700 h-2 rounded-full overflow-hidden mb-4">
+               <div id="timer-bar" class="bg-yellow-400 h-full w-0 transition-all duration-1000"></div>
+           </div>
+           <p class="text-xs text-gray-500">Do not close the tab</p>
+       </div>
+   </div>
+
+   <script>
+       // 1. Firebase Config & Init
+       const firebaseConfig = {
+           apiKey: "AIzaSyCSBn2zN018ozgzDAAjSS8jDJHreZpyNpY",
+           authDomain: "takaincomebot-85923.firebaseapp.com",
+           databaseURL: "https://takaincomebot-85923-default-rtdb.firebaseio.com",
+           projectId: "takaincomebot-85923",
+           storageBucket: "takaincomebot-85923.firebasestorage.app",
+           messagingSenderId: "102456126849",
+           appId: "1:102456126849:web:7a230ef86c945b532e0c80",
+           measurementId: "G-8QT206SLQT"
+       };
+       firebase.initializeApp(firebaseConfig);
+       const auth = firebase.auth();
+       const db = firebase.database();
+
+       // 2. Global State
+       let currentUser = null;
+       let userRef = null;
+       const conversionRate = 100; // 100 coins = 1 USD
+       let currentMethod = '';
+
+       // 3. Task Configuration
+       const tasks = [
+           { id: 1, name: "Daily Reward", reward: 50, url: null, cooldown: 24 * 60 * 60 * 1000, icon: "fa-calendar-check", type: "daily" },
+           { id: 2, name: "Grab Reward", reward: 50, url: "https://bdpoysaincome.blogspot.com", cooldown: 6 * 60 * 60 * 1000, max: 2, icon: "fa-hand-holding-dollar", type: "link" },
+           { id: 3, name: "Instant Claim", reward: 50, url: "https://bdpoysaincome2.blogspot.com", cooldown: 6 * 60 * 60 * 1000, max: 2, icon: "fa-bolt", type: "link" },
+           { id: 4, name: "Unlock Bonus", reward: 50, url: "https://bdpoysaincome3.blogspot.com", cooldown: 6 * 60 * 60 * 1000, max: 2, icon: "fa-lock-open", type: "link" },
+           { id: 5, name: "Premium Task", reward: 50, url: "https://otieu.com/4/9503790", cooldown: 6 * 60 * 60 * 1000, max: 1, icon: "fa-gem", type: "link" },
+           { id: 6, name: "Gift Wall", reward: 50, url: "https://www.effectivegatecpm.com/t5d0ujaj?key=74fa1ff1710f90b2c526ef072bdb7bc8", cooldown: 6 * 60 * 60 * 1000, max: 1, icon: "fa-gifts", type: "link" }
+       ];
+
+       // 4. Authentication Logic
+       auth.onAuthStateChanged((user) => {
+           if (user) {
+               // Check Anti-Fraud (Simple IP check simulation using localStorage)
+               const storedUser = localStorage.getItem('coinnest_uid');
+               if (storedUser && storedUser !== user.uid) {
+                   alert("Multiple accounts detected on this device.");
+                   // In a real app, you'd ban here.
+               }
+               localStorage.setItem('coinnest_uid', user.uid);
+
+               currentUser = user;
+               userRef = db.ref('users/' + user.uid);
+               
+               // Init User DB if new
+               userRef.once('value', snapshot => {
+                   if (!snapshot.exists()) {
+                       userRef.set({
+                           name: user.displayName || "User",
+                           email: user.email,
+                           balance: 0,
+                           profilePic: user.photoURL || "https://via.placeholder.com/100",
+                           referralEarnings: 0,
+                           totalReferrals: 0,
+                           createdAt: firebase.database.ServerValue.TIMESTAMP
+                       });
+                   } else {
+                       // Update UI with existing data
+                       const data = snapshot.val();
+                       updateUI(data);
+                   }
+               });
+
+               // Listen to balance changes
+               userRef.on('value', snapshot => {
+                   if(snapshot.exists()) updateUI(snapshot.val());
+               });
+
+               document.getElementById('auth-section').classList.add('hidden');
+               document.getElementById('app-section').classList.remove('hidden');
+               loadTasks();
+           } else {
+               document.getElementById('auth-section').classList.remove('hidden');
+               document.getElementById('app-section').classList.add('hidden');
+           }
+       });
+
+       function handleGoogleLogin() {
+           const provider = new firebase.auth.GoogleAuthProvider();
+           auth.signInWithPopup(provider).catch((error) => {
+               showToast("Login Failed: " + error.message, "red");
+           });
+       }
+
+       function handleLogout() {
+           auth.signOut();
+       }
+
+       // 5. UI Updates
+       function updateUI(data) {
+           document.getElementById('card-holder-name').innerText = data.name;
+           document.getElementById('balance-display').innerText = data.balance;
+           document.getElementById('usd-display').innerText = (data.balance / conversionRate).toFixed(2);
+           document.getElementById('wallet-usd').innerText = (data.balance / conversionRate).toFixed(2);
+           document.getElementById('header-profile-pic').src = data.profilePic || "https://via.placeholder.com/40";
+           document.getElementById('profile-page-pic').src = data.profilePic || "https://via.placeholder.com/100";
+           document.getElementById('profile-name').innerText = data.name;
+           document.getElementById('profile-email').innerText = data.email;
+           
+           // Generate Ref Link
+           const refLink = `https://t.me/coinnest_bot?start=${currentUser.uid}`;
+           document.getElementById('ref-link').innerText = refLink;
+           document.getElementById('total-refs').innerText = data.totalReferrals || 0;
+           document.getElementById('ref-earnings').innerText = data.referralEarnings || 0;
+       }
+
+       function navigateTo(pageId) {
+           document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
+           document.getElementById(`page-${pageId}`).classList.remove('hidden');
+           
+           document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+           const navItem = document.getElementById(`nav-${pageId}`);
+           if(navItem) navItem.classList.add('active');
+
+           if (pageId === 'home') document.getElementById('notif-btn').classList.remove('hidden');
+           else document.getElementById('notif-btn').classList.add('hidden');
+
+           if (pageId === 'leaderboard') loadLeaderboard();
+       }
+
+       // 6. Task System
+       function loadTasks() {
+           const container = document.getElementById('task-list');
+           container.innerHTML = '';
+
+           tasks.forEach(task => {
+               const div = document.createElement('div');
+               div.className = 'glass-card p-3 flex items-center justify-between';
+               div.innerHTML = `
+                   <div class="flex items-center gap-3">
+                       <div class="task-icon text-white"><i class="fas ${task.icon}"></i></div>
+                       <div>
+                           <p class="font-bold text-sm">${task.name}</p>
+                           <p class="text-xs text-yellow-400">+${task.reward} Coins</p>
+                       </div>
+                   </div>
+                   <button id="btn-task-${task.id}" onclick="startTask(${task.id})" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full text-xs font-bold transition">
+                       Start
+                   </button>
+               `;
+               container.appendChild(div);
+               checkTaskStatus(task);
+           });
+       }
+
+       function checkTaskStatus(task) {
+           userRef.child('tasks').child(task.id).once('value', snapshot => {
+               const data = snapshot.val() || { count: 0, lastTime: 0 };
+               const now = Date.now();
+               const btn = document.getElementById(`btn-task-${task.id}`);
+               
+               // Check cooldown logic
+               if (data.lastTime + task.cooldown > now) {
+                   const timeLeft = Math.ceil(((data.lastTime + task.cooldown) - now) / 1000 / 60); // minutes
+                   btn.disabled = true;
+                   btn.innerText = `${timeLeft}m`;
+                   btn.classList.add('opacity-50', 'cursor-not-allowed');
+               } else {
+                   btn.disabled = false;
+                   btn.innerText = "Start";
+                   btn.classList.remove('opacity-50', 'cursor-not-allowed');
+               }
+           });
+       }
+
+       function startTask(taskId) {
+           const task = tasks.find(t => t.id === taskId);
+           const now = Date.now();
+
+           userRef.child('tasks').child(taskId).once('value', snapshot => {
+               const data = snapshot.val() || { count: 0, lastTime: 0 };
+
+               if (data.lastTime + task.cooldown > now) {
+                   showToast("Task is on cooldown!", "orange");
+                   return;
+               }
+
+               if (task.type === 'daily') {
+                   claimReward(task);
+               } else {
+                   // Link Task
+                   window.open(task.url, '_blank');
+                   showTimer(30, () => claimReward(task));
+               }
+           });
+       }
+
+       function showTimer(seconds, callback) {
+           const modal = document.getElementById('task-modal');
+           const timerCount = document.getElementById('timer-count');
+           const timerBar = document.getElementById('timer-bar');
+           
+           modal.classList.remove('hidden');
+           let left = seconds;
+           timerBar.style.width = '0%';
+           
+           // Animate bar
+           setTimeout(() => { timerBar.style.width = '100%'; }, 100);
+
+           const interval = setInterval(() => {
+               left--;
+               timerCount.innerText = left;
+               if (left <= 0) {
+                   clearInterval(interval);
+                   modal.classList.add('hidden');
+                   callback();
+               }
+           }, 1000);
+       }
+
+       function claimReward(task) {
+           const now = Date.now();
+           userRef.child('tasks').child(task.id).transaction(currentData => {
+               return {
+                   count: (currentData ? currentData.count : 0) + 1,
+                   lastTime: now
+               };
+           });
+
+           userRef.child('balance').transaction(balance => {
+               return (balance || 0) + task.reward;
+           });
+
+           showToast(`Received ${task.reward} Coins!`, "green");
+           loadTasks(); // Refresh UI
+       }
+
+       // 7. Lucky Box & Monetag
+       function openLuckyBox(boxId) {
+           if (typeof show_10519492 === 'function') {
+               show_10519492().then(() => {
+                   giveLuckyReward();
+               }).catch(() => {
+                   // If ad fails or blocks, still give reward or show error
+                   giveLuckyReward();
+               });
+           } else {
+               console.warn("Monetag SDK not loaded");
+               giveLuckyReward();
+           }
+       }
+
+       function giveLuckyReward() {
+           const reward = Math.floor(Math.random() * (50 - 20 + 1)) + 20;
+           userRef.child('balance').transaction(balance => (balance || 0) + reward);
+           showToast(`You won ${reward} Coins!`, "purple");
+       }
+
+       // 8. Wallet Logic
+       function selectMethod(method) {
+           currentMethod = method;
+           document.querySelectorAll('.payment-method').forEach(el => el.classList.remove('border-white'));
+           event.currentTarget.classList.add('border-white', 'border');
+       }
+
+       function submitWithdraw() {
+           const number = document.getElementById('withdraw-number').value;
+           const amount = parseInt(document.getElementById('withdraw-amount').value);
+
+           if (!currentMethod) return showToast("Select a payment method", "red");
+           if (!number) return showToast("Enter account number", "red");
+           if (amount < 5000) return showToast("Min withdrawal is 5000 coins", "red");
+
+           userRef.child('balance').once('value', snapshot => {
+               const bal = snapshot.val();
+               if (bal >= amount) {
+                   // Deduct
+                   userRef.child('balance').set(bal - amount);
+                   // Record Transaction
+                   db.ref('withdrawals').push({
+                       uid: currentUser.uid,
+                       method: currentMethod,
+                       number: number,
+                       amount: amount,
+                       usd: amount / 100,
+                       status: 'pending',
+                       date: new Date().toISOString()
+                   });
+                   showToast("Withdrawal Request Submitted!", "green");
+               } else {
+                   showToast("Insufficient Balance", "red");
+               }
+           });
+       }
+
+       // 9. Leaderboard
+       function loadLeaderboard() {
+           const list = document.getElementById('leaderboard-list');
+           list.innerHTML = '<div class="p-4 text-center"><div class="loader mx-auto"></div></div>';
+
+           db.ref('users').orderByChild('balance').limitToLast(50).once('value', snapshot => {
+               let users = [];
+               snapshot.forEach(child => {
+                   users.push(child.val());
+               });
+               users.reverse(); // Highest first
+
+               list.innerHTML = '';
+               users.forEach((u, index) => {
+                   let rankIcon = `<span class="text-gray-400 font-bold w-6">${index + 1}</span>`;
+                   if (index === 0) rankIcon = '🥇';
+                   if (index === 1) rankIcon = '🥈';
+                   if (index === 2) rankIcon = '🥉';
+
+                   const item = document.createElement('div');
+                   item.className = 'flex items-center justify-between p-3 px-4';
+                   item.innerHTML = `
+                       <div class="flex items-center gap-3">
+                           <div class="text-lg">${rankIcon}</div>
+                           <img src="${u.profilePic || 'https://via.placeholder.com/40'}" class="w-8 h-8 rounded-full">
+                           <div>
+                               <p class="font-bold text-sm text-white">${u.name}</p>
+                           </div>
+                       </div>
+                       <div class="font-bold text-yellow-400 text-sm">
+                           ${u.balance} <i class="fas fa-coins text-xs"></i>
+                       </div>
+                   `;
+                   list.appendChild(item);
+               });
+           });
+       }
+
+       // 10. Utils
+       function showToast(msg, color) {
+           Toastify({
+               text: msg,
+               duration: 3000,
+               gravity: "top", 
+               position: "center", 
+               style: {
+                   background: color === 'red' ? "#ef4444" : color === 'green' ? "#22c55e" : "#a855f7",
+                   borderRadius: "10px",
+               }
+           }).showToast();
+       }
+
+       function copyRefLink() {
+           const text = document.getElementById('ref-link').innerText;
+           navigator.clipboard.writeText(text).then(() => showToast("Link Copied!", "green"));
+       }
+
+       function updateProfilePic() {
+           const newPic = prompt("Enter Image URL for profile picture:");
+           if(newPic) {
+               userRef.update({ profilePic: newPic });
+               currentUser.updateProfile({ photoURL: newPic });
+           }
+       }
+       
+       function editName() {
+           const newName = prompt("Enter new display name:");
+           if(newName) {
+               userRef.update({ name: newName });
+               currentUser.updateProfile({ displayName: newName });
+           }
+       }
+
+       function shareOnTelegram() {
+           const link = document.getElementById('ref-link').innerText;
+           window.open(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=Join CoinNest and earn money!`, '_blank');
+       }
+
+   </script>
+</body>
+</html>
